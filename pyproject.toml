@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gribstream"
 version = "0.1.0"
-description = "Query weather forecasts, archived model runs and ensembles with the GribStream API"
+description = "GribStream weather API client for historical forecasts, model runs and ensemble data"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -17,7 +17,10 @@ dependencies = [
 authors = [
     { name = "GribStream" },
 ]
-keywords = ["weather", "forecast", "grib", "gribstream", "meteorology"]
+keywords = [
+    "weather-api", "historical-forecasts", "ensemble-forecasts", "backtesting",
+    "grib", "noaa", "gfs", "hrrr", "ecmwf", "meteorology",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -47,6 +50,8 @@ Homepage = "https://gribstream.com"
 Issues = "https://github.com/GribStream/python-client/issues"
 Examples = "https://github.com/GribStream/python-client/tree/main/examples"
 Documentation = "https://gribstream.com/docs"
+"Request builder" = "https://gribstream.com/request-builder"
+"AI and MCP" = "https://gribstream.com/ai"
 Source = "https://github.com/GribStream/python-client"
 
 [tool.setuptools.packages.find]

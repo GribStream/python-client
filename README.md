@@ -19,6 +19,16 @@ python examples/wind_revisions.py
 
 On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. For local development use `python -m pip install -e .`. The optional `python -m pip install -e '.[examples]'` adds the plotting dependencies for `skewtlogp.py`.
 
+## Three experiments you can run offline
+
+The source checkout includes small forecast samples. Each command below runs without an API key.
+
+| Question | Run from the repository root |
+| --- | --- |
+| [Historical forecast backtesting](https://github.com/GribStream/python-client/tree/main/examples#backtest-a-day-ahead-decision) — which run could a 20 UTC decision use if delivery took an extra hour? | `python examples/decision_replay.py` |
+| [Solar generation](https://github.com/GribStream/python-client/tree/main/examples#solar-generation-in-denver) — when does a 4 kW inverter clip the output of a 6 kW array? | `python examples/energy.py solar` |
+| [Offshore wind power](https://github.com/GribStream/python-client/tree/main/examples#wind-power-in-the-north-sea) — how much does averaging the wind before applying a turbine curve change the estimate? | `python examples/energy.py wind` |
+
 ## Find a model without a token
 
 Which NOAA datasets cover Houston and have a near-surface temperature field? Search the public catalog before constructing selectors by hand.
@@ -41,7 +51,18 @@ with GribStreamClient() as client:
 
 The results can include analyses as well as forecasts. Check coverage, units and the match details before comparing models. Add `forecast_time` with a UTC timestamp to filter by nominal horizon. A catalog match cannot establish that a particular file has arrived.
 
+### Which model fits the question?
+
+| Task | Where to start |
+| --- | --- |
+| Compare two global forecasts at the same lead time | [NOAA GFS](https://gribstream.com/models/gfs) and [ECMWF IFS](https://gribstream.com/models/ifsoper). Check the initialization times and unit conversions in [the comparison script](https://github.com/GribStream/python-client/blob/main/examples/multimodel_shared_compare.py). |
+| Check a short-range forecast in the contiguous US | [HRRR](https://gribstream.com/models/hrrr) gives an individual model forecast. [NBM](https://gribstream.com/models/nbm) gives a blend. Keep both separate from observations. |
+| Measure how much members disagree within a run | Select explicit [GEFS](https://gribstream.com/models/gefsatmos) members and align them by valid time in [the ensemble example](https://github.com/GribStream/python-client/blob/main/examples/ensemble_members.py). |
+| Compare regional forecasts for a site in France | Check [ICON-EU](https://gribstream.com/models/iconeu) and [AROME France](https://gribstream.com/models/aromefrance) for coverage, overlapping lead times and the exact level you need. |
+
 ## Fetch six hours of GFS temperature
+
+[Inspect the GFS temperature field in the request builder](https://gribstream.com/request-builder?dataset=gfs&variable=TMP&level=2+m+above+ground&info=). The link selects the field. The code below supplies Houston and the historical dates.
 
 Create a token in the [dashboard](https://gribstream.com/app/dashboard) and set `GRIBSTREAM_API_KEY` in your environment. The Python client also accepts `api_key=`. Forecast queries consume credits. Keep tokens out of source files and prompts.
 

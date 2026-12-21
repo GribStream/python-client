@@ -31,3 +31,6 @@ jobs:
           python -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
           python "$GITHUB_WORKSPACE/examples/payload_builder.py"
           python "$GITHUB_WORKSPACE/examples/wind_revisions.py"
+          python "$GITHUB_WORKSPACE/examples/decision_replay.py"
+          python "$GITHUB_WORKSPACE/examples/energy.py" solar
+          python "$GITHUB_WORKSPACE/examples/energy.py" wind
