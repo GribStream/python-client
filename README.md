@@ -6,7 +6,7 @@ Retrieve weather forecasts for points or grids, compare archived model runs, and
 
 ## Install
 
-Before the first PyPI release, install the client from the [source repository](https://github.com/GribStream/python-client).
+Once [the release is available on PyPI](https://pypi.org/project/gribstream/), install it with `python -m pip install gribstream`. To run the bundled examples, install from the [source repository](https://github.com/GribStream/python-client) instead.
 
 ```bash
 git clone https://github.com/GribStream/python-client.git
@@ -83,3 +83,7 @@ For historical simulations, a run initialized at 06 UTC might still have been pr
 - [Run the examples](https://github.com/GribStream/python-client/tree/main/examples) for ensembles, historical backtests, filtering and streaming.
 - Ask an AI assistant to [validate a request using GribStream MCP](https://github.com/GribStream/gribstream-mcp) before querying the API.
 - See the [API quickstart](https://gribstream.com/quickstart) and [OpenAPI contract](https://gribstream.com/docs/openapi.yaml) for response columns and request options.
+
+## License
+
+[MIT](https://github.com/GribStream/python-client/blob/main/LICENSE) © 2026 GribStream.
