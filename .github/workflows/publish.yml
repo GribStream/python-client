@@ -1,0 +1,82 @@
+name: Publish Python distributions
+
+"on":
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version from pyproject.toml
+        type: string
+        required: true
+      commit:
+        description: Full reviewed main commit SHA
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency: pypi-gribstream
+
+jobs:
+  build:
+    if: github.repository == 'GribStream/python-client' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Confirm reviewed revision
+        env:
+          REVIEWED_COMMIT: ${{ inputs.commit }}
+        run: test "$REVIEWED_COMMIT" = "$GITHUB_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build and test the installed wheel
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+          python - <<'PY'
+          import os, pathlib, tomllib
+          project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]
+          version = os.environ["RELEASE_VERSION"]
+          if project["name"] != "gribstream" or project["version"] != version:
+              raise SystemExit("Unexpected project or version")
+          expected = {f"gribstream-{version}.tar.gz", f"gribstream-{version}-py3-none-any.whl"}
+          if {p.name for p in pathlib.Path("dist").iterdir()} != expected:
+              raise SystemExit("Check release artifacts")
+          PY
+          sha256sum dist/*
+          python -m venv "$RUNNER_TEMP/client"
+          source "$RUNNER_TEMP/client/bin/activate"
+          python -m pip install dist/*.whl
+          python -m pip check
+          cd "$RUNNER_TEMP"
+          python -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  # Only this job can request an OIDC token. It never checks out or runs project code.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/gribstream/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
