@@ -1,4 +1,8 @@
-"""Leakage-safe backtest query using timeseries.as_of."""
+"""Limit candidate runs to those initialized by a historical cutoff.
+
+The cutoff does not guarantee a file was published or indexed by that time.
+Use recorded arrival times to reproduce the inputs available to a decision.
+"""
 
 from __future__ import annotations
 

@@ -5,11 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gribstream"
 version = "0.1.0"
-description = "Minimal Python client and examples for the GribStream API v2"
+description = "Query weather forecasts, archived model runs and ensembles with the GribStream API"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "requests>=2.31",
+    "urllib3>=2,<3",
 ]
 authors = [
     { name = "GribStream" },
@@ -24,6 +25,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Atmospheric Science",
 ]
 
@@ -40,8 +42,10 @@ build = [
 
 [project.urls]
 Homepage = "https://gribstream.com"
+Issues = "https://github.com/GribStream/python-client/issues"
+Examples = "https://github.com/GribStream/python-client/tree/main/examples"
 Documentation = "https://gribstream.com/docs"
 Source = "https://github.com/GribStream/python-client"
 
 [tool.setuptools.packages.find]
-include = ["gribstream*"]
+include = ["gribstream", "gribstream.*"]

@@ -97,6 +97,7 @@ class GribStreamClient:
             status_forcelist=(429, 500, 502, 503, 504),
             allowed_methods=frozenset({"GET", "POST"}),
             respect_retry_after_header=True,
+            raise_on_status=False,
         )
         adapter = HTTPAdapter(max_retries=retry_policy)
         self.session.mount("http://", adapter)
@@ -119,6 +120,7 @@ class GribStreamClient:
         max_lead_time: Optional[DurationLike] = None,
         min_horizon: Optional[int] = None,
         max_horizon: Optional[int] = None,
+        include_metadata: Optional[Sequence[str]] = None,
         members: Optional[Sequence[int]] = None,
         accept: str = CSV,
         stream: bool = False,
@@ -127,7 +129,8 @@ class GribStreamClient:
         """Query best-available values by valid time.
 
         ``from_time``/``until_time`` and ``times_list`` are valid-time selectors.
-        ``as_of`` is a run-time cutoff for leakage-safe backtests.
+        The upper bound is exclusive. ``as_of`` limits model initialization
+        time. Publication and ingestion can happen later.
         """
         payload = self.build_timeseries_payload(
             from_time=from_time,
@@ -144,6 +147,7 @@ class GribStreamClient:
             min_horizon=min_horizon,
             max_horizon=max_horizon,
             members=members,
+            include_metadata=include_metadata,
         )
         return self.query(dataset, "timeseries", payload, accept=accept, stream=stream, raw=raw)
 
@@ -163,6 +167,7 @@ class GribStreamClient:
         max_lead_time: Optional[DurationLike] = None,
         min_horizon: Optional[int] = None,
         max_horizon: Optional[int] = None,
+        include_metadata: Optional[Sequence[str]] = None,
         members: Optional[Sequence[int]] = None,
         accept: str = CSV,
         stream: bool = False,
@@ -171,7 +176,7 @@ class GribStreamClient:
         """Query every matching forecast run.
 
         ``forecasted_from``/``forecasted_until`` and ``times_list`` are model
-        run-time selectors, not valid-time selectors.
+        run-time selectors. Both bounds are inclusive. Equal bounds select one run.
         """
         payload = self.build_runs_payload(
             forecasted_from=forecasted_from,
@@ -187,6 +192,7 @@ class GribStreamClient:
             min_horizon=min_horizon,
             max_horizon=max_horizon,
             members=members,
+            include_metadata=include_metadata,
         )
         return self.query(dataset, "runs", payload, accept=accept, stream=stream, raw=raw)
 
@@ -234,6 +240,7 @@ class GribStreamClient:
         max_lead_time: Optional[DurationLike] = None,
         min_horizon: Optional[int] = None,
         max_horizon: Optional[int] = None,
+        include_metadata: Optional[Sequence[str]] = None,
         members: Optional[Sequence[int]] = None,
     ) -> JsonObject:
         payload: JsonObject = {}
@@ -252,6 +259,7 @@ class GribStreamClient:
             min_horizon=min_horizon,
             max_horizon=max_horizon,
             members=members,
+            include_metadata=include_metadata,
         )
         return payload
 
@@ -270,6 +278,7 @@ class GribStreamClient:
         max_lead_time: Optional[DurationLike] = None,
         min_horizon: Optional[int] = None,
         max_horizon: Optional[int] = None,
+        include_metadata: Optional[Sequence[str]] = None,
         members: Optional[Sequence[int]] = None,
     ) -> JsonObject:
         payload: JsonObject = {}
@@ -293,6 +302,7 @@ class GribStreamClient:
             min_horizon=min_horizon,
             max_horizon=max_horizon,
             members=members,
+            include_metadata=include_metadata,
         )
         return payload
 
@@ -303,12 +313,31 @@ class GribStreamClient:
         family: Optional[str] = None,
         is_ensemble: Optional[bool] = None,
         tag: Optional[str | Sequence[str]] = None,
+        provider: Optional[str] = None,
+        region: Optional[Mapping[str, float]] = None,
+        shared_parameter: Optional[str] = None,
+        forecast_time: Optional[TimeLike] = None,
+        sort_by: Optional[str] = None,
+        limit: Optional[int] = None,
     ) -> list[JsonObject]:
-        """List public datasets, optionally filtered by code/family/tag."""
-        return self._get_json(
-            "/api/v2/catalog/datasets",
-            params={"code": code, "family": family, "is_ensemble": is_ensemble, "tag": tag},
-        )
+        """Find candidates in the public catalog.
+
+        Use minLat, maxLat, minLon and maxLon for region. A decreasing longitude
+        interval crosses the antimeridian. Coverage and forecast horizons are
+        nominal. A match does not confirm a particular file has arrived.
+        """
+        params = {
+            "code": code, "family": family, "is_ensemble": is_ensemble, "tag": tag,
+            "provider": provider, "shared_parameter": shared_parameter,
+            "sort_by": sort_by, "limit": limit,
+        }
+        if region is not None:
+            if set(region) != {"minLat", "maxLat", "minLon", "maxLon"}:
+                raise ValueError("region requires minLat, maxLat, minLon and maxLon.")
+            params.update(region)
+        if forecast_time is not None:
+            params["forecast_time"] = self._format_time(forecast_time)
+        return self._get_json("/api/v2/catalog/datasets", params=params)
 
     def get_dataset(self, dataset: str) -> JsonObject:
         """Return public metadata for one dataset code."""
@@ -433,7 +462,8 @@ class GribStreamClient:
 
     def _get_json(self, path: str, *, params: Optional[Mapping[str, Any]] = None) -> Any:
         response = self._request("GET", path, params=params, accept=JSON, require_auth=False)
-        return response.json()
+        with response:
+            return response.json()
 
     def _request(
         self,
@@ -452,7 +482,7 @@ class GribStreamClient:
         headers: JsonObject = {}
         if accept:
             headers["Accept"] = accept
-        if self.api_key:
+        if require_auth and self.api_key:
             headers["Authorization"] = self._authorization_header(self.api_key)
 
         response = self.session.request(
@@ -465,7 +495,8 @@ class GribStreamClient:
             stream=stream,
         )
         if response.status_code >= 400:
-            raise GribStreamApiError(response)
+            with response:
+                raise GribStreamApiError(response)
         return response
 
     def _parse_query_response(
@@ -502,6 +533,8 @@ class GribStreamClient:
 
     def _iter_csv_rows(self, response: requests.Response) -> Iterator[JsonObject]:
         response.raw.decode_content = True
+        # TextIOWrapper may still hold decoded rows after urllib3 reaches EOF.
+        response.raw.auto_close = False
         text_stream = io.TextIOWrapper(response.raw, encoding=response.encoding or "utf-8", newline="")
         try:
             yield from csv.DictReader(text_stream)
@@ -553,6 +586,7 @@ class GribStreamClient:
         max_lead_time: Optional[DurationLike],
         min_horizon: Optional[int],
         max_horizon: Optional[int],
+        include_metadata: Optional[Sequence[str]] = None,
         members: Optional[Sequence[int]],
     ) -> None:
         if not variables:
@@ -577,6 +611,10 @@ class GribStreamClient:
             payload["minHorizon"] = min_horizon
         if max_horizon is not None:
             payload["maxHorizon"] = max_horizon
+        if include_metadata is not None:
+            if isinstance(include_metadata, str):
+                raise ValueError("Pass include_metadata as a sequence of field names.")
+            payload["includeMetadata"] = list(include_metadata)
         if members is not None:
             payload["members"] = list(members)
 
