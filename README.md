@@ -4,9 +4,19 @@ Retrieve weather forecasts for points or grids, compare archived model runs, and
 
 **How much can a forecast change in 18 hours?** Four GFS runs predicted 6.78, 7.88, 8.47 and 8.91 m/s for the same hour near Montevideo. [Reproduce the comparison offline](https://github.com/GribStream/python-client/tree/main/examples#compare-four-forecasts-for-one-hour) or run it against the archive.
 
+## Try the forecasts in Google Colab
+
+Open a notebook and choose **Runtime → Run all**. Each notebook includes a small GFS sample and interactive controls. The default run needs no API key and uses no credits. Only the optional archive query uses GribStream credits.
+
+| Experiment | Google Colab | Local command |
+| --- | --- | --- |
+| [Historical forecast backtesting](https://github.com/GribStream/python-client/tree/main/examples#backtest-a-day-ahead-decision) — which run could a 20 UTC decision use if delivery took an extra hour? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/gfs-decision-backtest.ipynb) | `python examples/decision_replay.py` |
+| [Solar generation](https://github.com/GribStream/python-client/tree/main/examples#solar-generation-in-denver) — when does a 4 kW inverter clip the output of a 6 kW array? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/denver-solar-clipping.ipynb) | `python examples/energy.py solar` |
+| [Offshore wind power](https://github.com/GribStream/python-client/tree/main/examples#wind-power-in-the-north-sea) — how much does averaging the wind before applying a turbine curve change the estimate? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/north-sea-wind-power.ipynb) | `python examples/energy.py wind` |
+
 ## Install
 
-Once [the release is available on PyPI](https://pypi.org/project/gribstream/), install it with `python -m pip install gribstream`. To run the bundled examples, install from the [source repository](https://github.com/GribStream/python-client) instead.
+Install the [Python client from PyPI](https://pypi.org/project/gribstream/) with `python -m pip install gribstream`. To run the local scripts in the table above, install from the [source repository](https://github.com/GribStream/python-client).
 
 ```bash
 git clone https://github.com/GribStream/python-client.git
@@ -18,16 +28,6 @@ python examples/wind_revisions.py
 ```
 
 On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. For local development use `python -m pip install -e .`. The optional `python -m pip install -e '.[examples]'` adds the plotting dependencies for `skewtlogp.py`.
-
-## Three experiments you can run offline
-
-The source checkout includes small forecast samples. Each command below runs without an API key.
-
-| Question | Run from the repository root |
-| --- | --- |
-| [Historical forecast backtesting](https://github.com/GribStream/python-client/tree/main/examples#backtest-a-day-ahead-decision) — which run could a 20 UTC decision use if delivery took an extra hour? | `python examples/decision_replay.py` |
-| [Solar generation](https://github.com/GribStream/python-client/tree/main/examples#solar-generation-in-denver) — when does a 4 kW inverter clip the output of a 6 kW array? | `python examples/energy.py solar` |
-| [Offshore wind power](https://github.com/GribStream/python-client/tree/main/examples#wind-power-in-the-north-sea) — how much does averaging the wind before applying a turbine curve change the estimate? | `python examples/energy.py wind` |
 
 ## Find a model without a token
 
