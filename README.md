@@ -1,58 +1,70 @@
-# GribStream Python Client
+# GribStream Python client
 
-<p align="center">
-  <img src="https://gribstream.com/home-hero-videoframe-166.webp" alt="GribStream weather forecast visualization" width="760">
-</p>
+Retrieve weather forecasts for points or grids, compare archived model runs, and select ensemble members with the [GribStream API](https://gribstream.com/docs). The client supports Python 3.10+ and returns ordinary Python objects. Plotting packages are optional.
 
-A lightweight Python client for the [GribStream API](https://gribstream.com/docs). Use it to pull forecast data from models like GFS, HRRR, IFS, GEFS, NBM, and other datasets exposed by GribStream.
-
-The client is intentionally small: core install depends only on `requests` and returns plain Python objects.
-
-## What You Can Do
-
-- Query best-available forecast values by valid time with `timeseries`.
-- Query every matching model run with `runs` for forecast-aging or run-to-run analysis.
-- Discover datasets and exact parameter selectors from the public catalog.
-- Query points or grids.
-- Use server-side expressions and filters.
-- Request CSV rows, JSON, or streaming NDJSON.
-- Select ensemble members on ensemble datasets.
+**How much can a forecast change in 18 hours?** Four GFS runs predicted 6.78, 7.88, 8.47 and 8.91 m/s for the same hour near Montevideo. [Reproduce the comparison offline](https://github.com/GribStream/python-client/tree/main/examples#compare-four-forecasts-for-one-hour) or run it against the archive.
 
 ## Install
 
-When published to PyPI:
+Once [the release is available on PyPI](https://pypi.org/project/gribstream/), install it with `python -m pip install gribstream`. To run the bundled examples, install from the [source repository](https://github.com/GribStream/python-client) instead.
 
 ```bash
-pip install gribstream
-```
-
-From a source checkout:
-
-```bash
+git clone https://github.com/GribStream/python-client.git
+cd python-client
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .
+python -m pip install .
+python examples/wind_revisions.py
 ```
 
-Optional plotting dependencies for the Skew-T example:
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. For local development use `python -m pip install -e .`. The optional `python -m pip install -e '.[examples]'` adds the plotting dependencies for `skewtlogp.py`.
 
-```bash
-pip install -e '.[examples]'
+## Three experiments you can run offline
+
+The source checkout includes small forecast samples. Each command below runs without an API key.
+
+| Question | Run from the repository root |
+| --- | --- |
+| [Historical forecast backtesting](https://github.com/GribStream/python-client/tree/main/examples#backtest-a-day-ahead-decision) — which run could a 20 UTC decision use if delivery took an extra hour? | `python examples/decision_replay.py` |
+| [Solar generation](https://github.com/GribStream/python-client/tree/main/examples#solar-generation-in-denver) — when does a 4 kW inverter clip the output of a 6 kW array? | `python examples/energy.py solar` |
+| [Offshore wind power](https://github.com/GribStream/python-client/tree/main/examples#wind-power-in-the-north-sea) — how much does averaging the wind before applying a turbine curve change the estimate? | `python examples/energy.py wind` |
+
+## Find a model without a token
+
+Which NOAA datasets cover Houston and have a near-surface temperature field? Search the public catalog before constructing selectors by hand.
+
+```python
+from gribstream import GribStreamClient
+
+with GribStreamClient() as client:
+    candidates = client.list_datasets(
+        provider="NOAA",
+        region={"minLat": 29.7, "maxLat": 29.8, "minLon": -95.4, "maxLon": -95.3},
+        shared_parameter="temperature_2m",
+        sort_by="resolution",
+        limit=5,
+    )
+    for dataset in candidates:
+        field = dataset["discovery"]["parameter"]
+        print(dataset["code"], field["match"], field["request"])
 ```
 
-## Authentication
+The results can include analyses as well as forecasts. Check coverage, units and the match details before comparing models. Add `forecast_time` with a UTC timestamp to filter by nominal horizon. A catalog match cannot establish that a particular file has arrived.
 
-Create an API token in the GribStream dashboard, then export it:
+### Which model fits the question?
 
-```bash
-export GRIBSTREAM_API_KEY='YOUR_TOKEN_HERE'
-```
+| Task | Where to start |
+| --- | --- |
+| Compare two global forecasts at the same lead time | [NOAA GFS](https://gribstream.com/models/gfs) and [ECMWF IFS](https://gribstream.com/models/ifsoper). Check the initialization times and unit conversions in [the comparison script](https://github.com/GribStream/python-client/blob/main/examples/multimodel_shared_compare.py). |
+| Check a short-range forecast in the contiguous US | [HRRR](https://gribstream.com/models/hrrr) gives an individual model forecast. [NBM](https://gribstream.com/models/nbm) gives a blend. Keep both separate from observations. |
+| Measure how much members disagree within a run | Select explicit [GEFS](https://gribstream.com/models/gefsatmos) members and align them by valid time in [the ensemble example](https://github.com/GribStream/python-client/blob/main/examples/ensemble_members.py). |
+| Compare regional forecasts for a site in France | Check [ICON-EU](https://gribstream.com/models/iconeu) and [AROME France](https://gribstream.com/models/aromefrance) for coverage, overlapping lead times and the exact level you need. |
 
-The client sends that token as `Authorization: Bearer $GRIBSTREAM_API_KEY`. Public catalog endpoints do not require a token, but forecast query endpoints do.
+## Fetch six hours of GFS temperature
 
-Optional: set `GRIBSTREAM_BASE_URL` to target a non-default deployment.
+[Inspect the GFS temperature field in the request builder](https://gribstream.com/request-builder?dataset=gfs&variable=TMP&level=2+m+above+ground&info=). The link selects the field. The code below supplies Houston and the historical dates.
 
-## Quickstart
+Create a token in the [dashboard](https://gribstream.com/app/dashboard) and set `GRIBSTREAM_API_KEY` in your environment. The Python client also accepts `api_key=`. Forecast queries consume credits. Keep tokens out of source files and prompts.
 
 ```python
 from gribstream import GribStreamClient
@@ -63,153 +75,36 @@ with GribStreamClient() as client:
         from_time="2026-04-04T00:00:00Z",
         until_time="2026-04-04T06:00:00Z",
         coordinates=[client.coordinate(29.7604, -95.3698, "Houston")],
-        variables=[client.variable("TMP", "2 m above ground", alias="temp_k")],
+        variables=[client.variable("TMP", "2 m above ground", info="", alias="temp_k")],
         min_lead_time="0h",
         max_lead_time="24h",
     )
 
-for row in rows[:3]:
-    print(row)
+for row in sorted(rows, key=lambda r: r["forecasted_time"]):
+    print(row["forecasted_time"], round(float(row["temp_k"]) - 273.15, 1), "°C")
 ```
 
-By default, CSV responses are parsed into `list[dict[str, str]]`. Column names come from your aliases when you provide them, such as `temp_k` above.
+CSV is the default. Values in each row are strings. For JSON use `accept=gribstream.JSON`. For large tables use `stream=True` with CSV or `gribstream.NDJSON` and consume the iterator within the client context. With `raw=True` the caller owns the HTTP response and must close it. Set `GRIBSTREAM_BASE_URL` only for a trusted alternate deployment.
 
-## Exact Selectors
+## Choose the time axis
 
-GribStream selectors are exact dataset-defined tuples. Do not guess parameter levels or casing. Use the catalog helpers when you need to discover them:
+| Question | Method | Time selection |
+| --- | --- | --- |
+| What was forecast for each hour? | `timeseries` | Valid times from `from_time` up to but excluding `until_time` |
+| What did each successive run predict? | `runs` | Initialization times from `forecasted_from` through `forecasted_until`, both inclusive |
+| Which runs were initialized by a historical cutoff? | `timeseries` with `as_of` | Excludes runs initialized after that cutoff |
 
-```python
-from gribstream import GribStreamClient
+Use `times_list` instead of a range for specific timestamps on the corresponding axis. Equal bounds on `runs` select a single initialization. Pass timezone-aware datetimes or ISO 8601 strings with an explicit offset. For compatibility, naive datetimes are treated as UTC.
 
-with GribStreamClient() as client:
-    parameter = client.get_dataset_parameter("ifsoper", "2t")
-    for variation in parameter["variations"]:
-        print(variation["selector"])
-```
+For historical simulations, a run initialized at 06 UTC might still have been processing at 08 UTC. To reproduce an operational decision, use recorded arrival times or clearly label your publication-lag assumption. Neither `as_of` nor `index_updated_at` proves first availability.
 
-You can copy a returned selector directly into a query:
+## Next steps
 
-```python
-selector = parameter["variations"][0]["selector"]
-selector["alias"] = "temp_k"
+- [Find exact selectors](https://github.com/GribStream/python-client/blob/main/examples/selector_lookup_to_query.py) or [resolve a shared variable across models](https://github.com/GribStream/python-client/blob/main/examples/multimodel_shared_compare.py). Selector names, levels and info strings are case-sensitive.
+- [Run the examples](https://github.com/GribStream/python-client/tree/main/examples) for ensembles, historical backtests, filtering and streaming.
+- Ask an AI assistant to [validate a request using GribStream MCP](https://github.com/GribStream/gribstream-mcp) before querying the API.
+- See the [API quickstart](https://gribstream.com/quickstart) and [OpenAPI contract](https://gribstream.com/docs/openapi.yaml) for response columns and request options.
 
-rows = client.timeseries(
-    dataset="ifsoper",
-    from_time="2026-04-04T00:00:00Z",
-    until_time="2026-04-04T12:00:00Z",
-    coordinates=[client.coordinate(51.5072, -0.1276, "London")],
-    variables=[selector],
-)
-```
+## License
 
-## Runs vs Timeseries
-
-Use `timeseries` when you want the freshest available run for each valid time:
-
-```python
-rows = client.timeseries(
-    dataset="gfs",
-    from_time="2026-04-04T00:00:00Z",
-    until_time="2026-04-04T06:00:00Z",
-    coordinates=[client.coordinate(29.7604, -95.3698, "Houston")],
-    variables=[client.variable("TMP", "2 m above ground", alias="temp_k")],
-)
-```
-
-Use `runs` when you want every model run in a run-time window:
-
-```python
-rows = client.runs(
-    dataset="gfs",
-    forecasted_from="2026-04-04T00:00:00Z",
-    forecasted_until="2026-04-04T06:00:00Z",
-    coordinates=[client.coordinate(29.7604, -95.3698, "Houston")],
-    variables=[client.variable("TMP", "2 m above ground", alias="temp_k")],
-    min_lead_time="0h",
-    max_lead_time="18h",
-)
-```
-
-## Shared Parameters
-
-Most single-model queries should use exact selectors. Shared parameters are useful when you are writing multi-model code and want one logical signal, such as `wind_speed_10m`, mapped to each dataset's native selectors.
-
-```python
-with GribStreamClient() as client:
-    wind_request = client.resolve_shared_parameter(
-        "wind_speed_10m",
-        dataset="ifsoper",
-        alias="wind_mps",
-    )
-
-    rows = client.timeseries(
-        dataset="ifsoper",
-        from_time="2026-04-04T00:00:00Z",
-        until_time="2026-04-04T12:00:00Z",
-        coordinates=[client.coordinate(51.5072, -0.1276, "London")],
-        variables=wind_request["variables"],
-        expressions=wind_request.get("expressions"),
-    )
-```
-
-`resolve_shared_parameter` returns a request fragment containing `variables` and, when needed, `expressions`.
-
-## Response Formats
-
-Default CSV parsing:
-
-```python
-rows = client.timeseries(...)
-```
-
-JSON response:
-
-```python
-from gribstream import JSON
-
-rows = client.timeseries(..., accept=JSON)
-```
-
-Streaming NDJSON response:
-
-```python
-from gribstream import NDJSON
-
-for row in client.timeseries(..., accept=NDJSON, stream=True):
-    print(row)
-```
-
-## Examples
-
-The repository includes runnable examples. After installing from a source checkout with `pip install -e .`, run them directly:
-
-```bash
-python examples/timeseries_rows.py
-python examples/runs_forecast_aging.py
-python examples/as_of_backtest.py
-python examples/json_response.py
-python examples/ensemble_members.py
-python examples/shared_parameter_timeseries.py
-python examples/multimodel_shared_compare.py
-python examples/grid_filter.py
-python examples/ndjson_stream.py
-python examples/selector_lookup_to_query.py
-python examples/payload_builder.py
-python examples/catalog_discovery.py
-python skewtlogp.py
-```
-
-`examples/catalog_discovery.py` and `examples/payload_builder.py` do not send authenticated data queries. The rest require `GRIBSTREAM_API_KEY`.
-
-The Skew-T example writes `skewtlogp.png` by default, so it works in terminal and headless environments:
-
-```bash
-python skewtlogp.py --output out/skewt-houston.png
-```
-
-## Links
-
-- GribStream: https://gribstream.com
-- API docs: https://gribstream.com/docs
-- Quickstart: https://gribstream.com/quickstart
-- OpenAPI spec: https://gribstream.com/docs/openapi.yaml
+[MIT](https://github.com/GribStream/python-client/blob/main/LICENSE) © 2026 GribStream.

@@ -1,0 +1,4 @@
+include RELEASE.md
+include skewtlogp.py
+recursive-include examples *.py *.md *.csv
+recursive-include tests *.py

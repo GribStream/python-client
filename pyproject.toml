@@ -1,20 +1,26 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "gribstream"
 version = "0.1.0"
-description = "Minimal Python client and examples for the GribStream API v2"
+description = "GribStream weather API client for historical forecasts, model runs and ensemble data"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     "requests>=2.31",
+    "urllib3>=2,<3",
 ]
 authors = [
     { name = "GribStream" },
 ]
-keywords = ["weather", "forecast", "grib", "gribstream", "meteorology"]
+keywords = [
+    "weather-api", "historical-forecasts", "ensemble-forecasts", "backtesting",
+    "grib", "noaa", "gfs", "hrrr", "ecmwf", "meteorology",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -24,6 +30,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Atmospheric Science",
 ]
 
@@ -35,13 +42,17 @@ examples = [
 ]
 build = [
     "build>=1.2",
-    "twine>=5.0",
+    "twine>=6.1",
 ]
 
 [project.urls]
 Homepage = "https://gribstream.com"
+Issues = "https://github.com/GribStream/python-client/issues"
+Examples = "https://github.com/GribStream/python-client/tree/main/examples"
 Documentation = "https://gribstream.com/docs"
+"Request builder" = "https://gribstream.com/request-builder"
+"AI and MCP" = "https://gribstream.com/ai"
 Source = "https://github.com/GribStream/python-client"
 
 [tool.setuptools.packages.find]
-include = ["gribstream*"]
+include = ["gribstream", "gribstream.*"]
