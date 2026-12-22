@@ -21,6 +21,7 @@ from urllib3.util.retry import Retry
 
 DEFAULT_BASE_URL = "https://gribstream.com"
 API_KEY_ENV = "GRIBSTREAM_API_KEY"
+API_TOKEN_ENV = "GRIBSTREAM_API_TOKEN"
 BASE_URL_ENV = "GRIBSTREAM_BASE_URL"
 
 CSV = "text/csv"
@@ -55,7 +56,8 @@ class GribStreamClient:
     Parameters
     ----------
     api_key:
-        Raw API token. If omitted, the client reads ``GRIBSTREAM_API_KEY``.
+        Raw API token. If omitted, the client reads ``GRIBSTREAM_API_KEY``
+        first for backwards compatibility, then ``GRIBSTREAM_API_TOKEN``.
     base_url:
         Deployment base URL. Defaults to ``GRIBSTREAM_BASE_URL`` or
         ``https://gribstream.com``.
@@ -77,7 +79,7 @@ class GribStreamClient:
         session: Optional[requests.Session] = None,
     ) -> None:
         if api_key is None:
-            api_key = os.getenv(API_KEY_ENV)
+            api_key = self.api_key_from_env()
 
         self.api_key = api_key.strip() if api_key else None
         self.base_url = (base_url or os.getenv(BASE_URL_ENV) or DEFAULT_BASE_URL).rstrip("/")
@@ -102,6 +104,11 @@ class GribStreamClient:
         adapter = HTTPAdapter(max_retries=retry_policy)
         self.session.mount("http://", adapter)
         self.session.mount("https://", adapter)
+
+    @staticmethod
+    def api_key_from_env() -> Optional[str]:
+        """Read the first nonblank credential, preserving legacy key precedence."""
+        return os.getenv(API_KEY_ENV, "").strip() or os.getenv(API_TOKEN_ENV, "").strip() or None
 
     def timeseries(
         self,
@@ -306,6 +313,11 @@ class GribStreamClient:
         )
         return payload
 
+    def quota(self) -> JsonObject:
+        """Return this token's current usage, remaining credits and UTC reset time."""
+        with self._request("GET", "/api/v2/quota", accept=JSON, require_auth=True) as response:
+            return response.json()
+
     def list_datasets(
         self,
         *,
@@ -477,7 +489,7 @@ class GribStreamClient:
         stream: bool = False,
     ) -> requests.Response:
         if require_auth and not self.api_key:
-            raise ValueError(f"Set {API_KEY_ENV} or pass api_key=... before calling forecast query endpoints.")
+            raise ValueError(f"Set {API_TOKEN_ENV} or {API_KEY_ENV}, or pass api_key=... to the client.")
 
         headers: JsonObject = {}
         if accept:

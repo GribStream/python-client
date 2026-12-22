@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import os
 from pathlib import Path
 
+from examples._utils import require_api_key
 from gribstream import GribStreamClient
 
 PRESSURE_LEVELS = [
@@ -77,11 +77,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", type=Path, default=Path("skewtlogp.png"), help="PNG output path.")
     parser.add_argument("--show", action="store_true", help="Open an interactive Matplotlib window after saving.")
     return parser
-
-
-def require_api_key() -> None:
-    if not os.getenv("GRIBSTREAM_API_KEY"):
-        raise SystemExit("Set GRIBSTREAM_API_KEY before running this example.")
 
 
 def require_plotting_dependencies(show: bool):

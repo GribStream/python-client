@@ -1,6 +1,6 @@
 """Minimal GribStream client example.
 
-Run from the repository root after setting GRIBSTREAM_API_KEY.
+Run from the repository root after setting GRIBSTREAM_API_TOKEN or GRIBSTREAM_API_KEY.
 """
 
 from __future__ import annotations
