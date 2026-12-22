@@ -313,6 +313,11 @@ class GribStreamClient:
         )
         return payload
 
+    def quota(self) -> JsonObject:
+        """Return this token's current usage, remaining credits and UTC reset time."""
+        with self._request("GET", "/api/v2/quota", accept=JSON, require_auth=True) as response:
+            return response.json()
+
     def list_datasets(
         self,
         *,

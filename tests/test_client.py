@@ -1,6 +1,8 @@
 """Exercise the real requests transport with a local HTTP fixture. No API key required."""
 
+from contextlib import redirect_stderr, redirect_stdout
 import datetime as dt
+import io
 import gzip
 import json
 import os
@@ -11,6 +13,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from gribstream import CSV, JSON, NDJSON, GribStreamApiError, GribStreamClient
+from gribstream.cli import main
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -19,12 +22,23 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.server.last = (self.path, self.headers, None)
-        self.reply(JSON, b'[{"code":"gfs"}]')
+        path = urlsplit(self.path).path
+        if path == "/api/v2/quota":
+            self.reply(JSON, b'{"credits_remaining":101}')
+        elif path == "/api/v2/catalog/shared-parameters/temperature_2m":
+            self.server.lookup = self.server.last
+            self.reply(JSON, b'{"resolved_request":{"variables":[{"name":"TMP","level":"2 m above ground","info":"","alias":"temperature_2m"}]}}')
+        elif path.startswith("/api/v2/catalog/shared-parameters/"):
+            self.reply(JSON, b'{"resolved_supported":false}')
+        else:
+            self.reply(JSON, b'[{"code":"gfs"}]')
 
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers["content-length"])))
         self.server.last = (self.path, self.headers, data)
-        if self.path.endswith("/busy/runs"):
+        if self.path.endswith("/denied/timeseries"):
+            self.reply(JSON, self.headers["Authorization"].encode(), status=401)
+        elif self.path.endswith("/busy/runs"):
             self.reply(JSON, b'{"error":"limit"}', status=429)
         elif self.headers["Accept"] == NDJSON:
             self.reply(NDJSON, b'{"a":1}\n\n{"a":2}\n')
@@ -146,3 +160,69 @@ class ClientTests(unittest.TestCase):
         with patch.dict(os.environ, {"GRIBSTREAM_API_KEY": "", "GRIBSTREAM_API_TOKEN": ""}), GribStreamClient() as client:
             with self.assertRaisesRegex(ValueError, "GRIBSTREAM_API_KEY"):
                 client.query("gfs", "runs", {})
+
+    def cli(self, *args, token="fixture", key=""):
+        env = {"GRIBSTREAM_BASE_URL": self.client.base_url, "GRIBSTREAM_API_TOKEN": token,
+               "GRIBSTREAM_API_KEY": key, "NO_PROXY": "127.0.0.1"}
+        out, err = io.StringIO(), io.StringIO()
+        self.http.last = None
+        with patch.dict(os.environ, env, clear=True), redirect_stdout(out), redirect_stderr(err):
+            status = main(args)
+        if status == 0:
+            self.assertEqual(err.getvalue(), "")
+            return json.loads(out.getvalue())
+        self.assertEqual(status, 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertNotIn("fixture", err.getvalue())
+        return err.getvalue()
+
+    def test_cli_models(self):
+        self.assertEqual(self.cli("models", "--code", "gfs"), [{"code": "gfs"}])
+        path, headers, _ = self.http.last
+        self.assertEqual(path, "/api/v2/catalog/datasets?code=gfs")
+        self.assertNotIn("Authorization", headers)
+
+    def test_cli_quota(self):
+        for token, key in [("fixture", ""), ("", "fixture"), ("Bearer fixture", ""), ("other", "fixture")]:
+            self.assertEqual(self.cli("quota", token=token, key=key), {"credits_remaining": 101})
+            path, headers, _ = self.http.last
+            self.assertEqual(path, "/api/v2/quota")
+            self.assertEqual(headers["Authorization"], "Bearer fixture")
+            self.assertEqual(headers["Accept"], JSON)
+        self.assertIn("GRIBSTREAM_API_TOKEN", self.cli("quota", token=""))
+        self.assertIsNone(self.http.last)
+
+    point_args = ("--lat", "40.7", "--lon", "-74", "--variable", "temperature")
+
+    def test_cli_forecast(self):
+        result = self.cli("forecast", "gfs", *self.point_args)
+        self.assertEqual(result, [{"a": 1}])
+        path, headers, _ = self.http.lookup
+        self.assertNotIn("Authorization", headers)
+        self.assertEqual(urlsplit(path).path, "/api/v2/catalog/shared-parameters/temperature_2m")
+        self.assertEqual(parse_qs(urlsplit(path).query), {"dataset": ["gfs"], "alias": ["temperature_2m"]})
+        path, headers, body = self.http.last
+        self.assertEqual(path, "/api/v2/gfs/timeseries")
+        self.assertEqual(headers["Authorization"], "Bearer fixture")
+        self.assertEqual(headers["Accept"], JSON)
+        self.assertEqual(body["coordinates"], [{"lat": 40.7, "lon": -74}])
+        self.assertEqual(body["variables"][0]["name"], "TMP")
+        start, end = [dt.datetime.strptime(body[k], "%Y-%m-%dT%H:00:00Z") for k in ("fromTime", "untilTime")]
+        self.assertEqual(end - start, dt.timedelta(hours=24))
+
+    def test_cli_dry_run(self):
+        body = self.cli("forecast", "gfs", *self.point_args, "--dry-run", "--hours", "6", token="")
+        self.assertEqual(self.http.last, self.http.lookup)
+        self.assertEqual(body["variables"][0]["level"], "2 m above ground")
+        start, end = [dt.datetime.strptime(body[k], "%Y-%m-%dT%H:00:00Z") for k in ("fromTime", "untilTime")]
+        self.assertEqual(end - start, dt.timedelta(hours=6))
+
+    def test_cli_errors(self):
+        for flag, value in [("--lat", "nan"), ("--lon", "181"), ("--hours", "0")]:
+            self.assertIn(flag, self.cli("forecast", "gfs", *self.point_args, flag, value))
+            self.assertIsNone(self.http.last)
+        self.assertIn("--dry-run", self.cli("forecast", "gfs", *self.point_args, token=""))
+        self.assertIsNone(self.http.last)
+        self.assertIn("not supported", self.cli("forecast", "gfs", *self.point_args, "--variable", "unsupported"))
+        self.assertIsNone(self.http.last[2])
+        self.assertIn("HTTP 401", self.cli("forecast", "denied", *self.point_args))

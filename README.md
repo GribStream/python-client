@@ -29,6 +29,29 @@ python examples/wind_revisions.py
 
 On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. For local development use `python -m pip install -e .`. The optional `python -m pip install -e '.[examples]'` adds the plotting dependencies for `skewtlogp.py`.
 
+## Command line
+
+Starting with version 0.2.0, `python -m pip install --upgrade gribstream` also installs the `gribstream` command. You can run it as `python -m gribstream` too.
+
+Try these without a token. Both commands read public catalog data. The second prints the exact request body without fetching a forecast or using credits.
+
+```bash
+gribstream models --code gfs
+gribstream forecast gfs --lat 40.7 --lon -74 --variable temperature --dry-run
+```
+
+For live data, set `GRIBSTREAM_API_TOKEN` to a [dashboard token](https://gribstream.com/app/dashboard). If you already use `GRIBSTREAM_API_KEY`, keep using it. It takes precedence when both are set.
+
+```bash
+gribstream quota
+gribstream forecast gfs --lat 40.7 --lon -74 --variable temperature
+gribstream forecast iconeu --lat 52 --lon 9 --variable wind_speed_10m --hours 6
+```
+
+Forecasts use [credits](https://gribstream.com/#pricing). The default window covers 24 hours starting at the next full UTC hour. The model determines which times are available. `temperature` means `temperature_2m` in kelvin. Other [shared parameters](https://gribstream.com/api/v2/catalog/shared-parameters) also work when the chosen dataset supports them.
+
+Commands print JSON to standard output. Errors go to standard error with a nonzero exit code. Use `gribstream models` to list all datasets or `gribstream forecast --help` for options.
+
 ## Find a model without a token
 
 Which NOAA datasets cover Houston and have a near-surface temperature field? Search the public catalog before constructing selectors by hand.
