@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import datetime as dt
-import os
 from collections.abc import Iterable, Sequence
 from typing import Any
 
@@ -11,8 +10,10 @@ Row = dict[str, Any]
 
 
 def require_api_key() -> None:
-    if not os.getenv("GRIBSTREAM_API_KEY"):
-        raise SystemExit("Set GRIBSTREAM_API_KEY before running this example.")
+    from gribstream import GribStreamClient
+
+    if not GribStreamClient.api_key_from_env():
+        raise SystemExit("Set GRIBSTREAM_API_TOKEN or GRIBSTREAM_API_KEY before running this example.")
 
 
 def parse_utc(value: Any) -> dt.datetime:

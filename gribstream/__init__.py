@@ -2,6 +2,7 @@
 
 from .client import (
     API_KEY_ENV,
+    API_TOKEN_ENV,
     BASE_URL_ENV,
     CSV,
     JSON,
@@ -13,6 +14,7 @@ from .client import (
 
 __all__ = [
     "API_KEY_ENV",
+    "API_TOKEN_ENV",
     "BASE_URL_ENV",
     "CSV",
     "JSON",

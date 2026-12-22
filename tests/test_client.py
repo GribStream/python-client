@@ -128,7 +128,21 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(error.exception.status_code, 429)
         self.assertIn("Retry-After: 4s", str(error.exception))
 
+    def test_token_selection(self):
+        for key, token, explicit, expected in [
+            ("", " token ", None, "token"),
+            ("  ", "token", None, "token"),
+            ("key", "", None, "key"),
+            ("key", "token", None, "key"),
+            ("key", "token", "explicit", "explicit"),
+            ("key", "token", "", None),
+        ]:
+            env = {"GRIBSTREAM_API_KEY": key, "GRIBSTREAM_API_TOKEN": token}
+            with self.subTest(key=key, token=token, explicit=explicit), patch.dict(os.environ, env):
+                with GribStreamClient(api_key=explicit) as client:
+                    self.assertEqual(client.api_key, expected)
+
     def test_missing_token(self):
-        with patch.dict(os.environ, {"GRIBSTREAM_API_KEY": ""}), GribStreamClient() as client:
+        with patch.dict(os.environ, {"GRIBSTREAM_API_KEY": "", "GRIBSTREAM_API_TOKEN": ""}), GribStreamClient() as client:
             with self.assertRaisesRegex(ValueError, "GRIBSTREAM_API_KEY"):
                 client.query("gfs", "runs", {})

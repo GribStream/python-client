@@ -1,6 +1,6 @@
 # Weather data examples
 
-Install the client from the repository root with `python -m pip install .`. Run commands from that directory. Both wind replays, the energy examples, the payload builder and the public catalog example work without a token. Adding `--live` to a replay that supports it uses API credits. Other examples submit forecast requests using `GRIBSTREAM_API_KEY` and consume credits.
+Install the client from the repository root with `python -m pip install .`. Run commands from that directory. Both wind replays, the energy examples, the payload builder and the public catalog example work without a token. Adding `--live` to a replay that supports it uses API credits. Other examples submit forecast requests using `GRIBSTREAM_API_TOKEN` (or the existing `GRIBSTREAM_API_KEY`) and consume credits.
 
 ## Compare four forecasts for one hour
 

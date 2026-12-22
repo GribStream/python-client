@@ -22,7 +22,7 @@ def main() -> None:
     print(json.dumps(payload, indent=2))
     print()
     print("curl -sS https://gribstream.com/api/v2/gfs/timeseries \\")
-    print("  -H \"Authorization: Bearer $GRIBSTREAM_API_KEY\" \\")
+    print("  -H \"Authorization: Bearer ${GRIBSTREAM_API_KEY:-$GRIBSTREAM_API_TOKEN}\" \\")
     print("  -H 'Content-Type: application/json' \\")
     print("  -H 'Accept: text/csv' \\")
     print(f"  -d '{json.dumps(payload, separators=(',', ':'))}'")

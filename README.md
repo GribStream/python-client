@@ -64,7 +64,7 @@ The results can include analyses as well as forecasts. Check coverage, units and
 
 [Inspect the GFS temperature field in the request builder](https://gribstream.com/request-builder?dataset=gfs&variable=TMP&level=2+m+above+ground&info=). The link selects the field. The code below supplies Houston and the historical dates.
 
-Create a token in the [dashboard](https://gribstream.com/app/dashboard) and set `GRIBSTREAM_API_KEY` in your environment. The Python client also accepts `api_key=`. Forecast queries consume credits. Keep tokens out of source files and prompts.
+Create a token in the [dashboard](https://gribstream.com/app/dashboard) and set `GRIBSTREAM_API_TOKEN` in your environment. The existing `GRIBSTREAM_API_KEY` variable still works and takes precedence if both are set. An explicit `api_key=` overrides both. Forecast queries consume credits. Keep tokens out of source files and prompts.
 
 ```python
 from gribstream import GribStreamClient
