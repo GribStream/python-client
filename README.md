@@ -6,13 +6,19 @@ Retrieve weather forecasts for points or grids, compare archived model runs, and
 
 ## Try the forecasts in Google Colab
 
-Open a notebook and choose **Runtime → Run all**. Each notebook includes a small GFS sample and interactive controls. The default run needs no API key and uses no credits. Only the optional archive query uses GribStream credits.
+Open a notebook and choose **Runtime → Run all**. The three examples below include a small GFS sample and interactive controls. The default run needs no API key and uses no credits. Only the optional archive query uses GribStream credits.
 
 | Experiment | Google Colab | Local command |
 | --- | --- | --- |
 | [Historical forecast backtesting](https://github.com/GribStream/python-client/tree/main/examples#backtest-a-day-ahead-decision) — which run could a 20 UTC decision use if delivery took an extra hour? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/gfs-decision-backtest.ipynb) | `python examples/decision_replay.py` |
 | [Solar generation](https://github.com/GribStream/python-client/tree/main/examples#solar-generation-in-denver) — when does a 4 kW inverter clip the output of a 6 kW array? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/denver-solar-clipping.ipynb) | `python examples/energy.py solar` |
 | [Offshore wind power](https://github.com/GribStream/python-client/tree/main/examples#wind-power-in-the-north-sea) — how much does averaging the wind before applying a turbine curve change the estimate? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/north-sea-wind-power.ipynb) | `python examples/energy.py wind` |
+
+### Read GFS directly from Amazon S3
+
+[Compare 12 forecasts for the same hour near Denver](notebooks/gfs-denver-revisions.ipynb) · [Open in Colab](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/gfs-denver-revisions.ipynb)
+
+Use NOAA’s GRIB2 indexes to read 11 MB from 6.39 GB of files and map the biggest change in the forecast near Denver. The notebook reads public data from AWS without credentials. An optional final cell checks the same points against the GribStream archive.
 
 ## Install
 
