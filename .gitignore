@@ -166,3 +166,7 @@ cython_debug/
 #.idea/
 
 .wheel-check/
+
+# Local forecast revisions example
+/.gfs_revisions/
+/gfs_revisions.duckdb*

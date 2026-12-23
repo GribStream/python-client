@@ -34,3 +34,10 @@ jobs:
           python "$GITHUB_WORKSPACE/examples/decision_replay.py"
           python "$GITHUB_WORKSPACE/examples/energy.py" solar
           python "$GITHUB_WORKSPACE/examples/energy.py" wind
+      - name: Test offline forecast revisions in DuckDB
+        if: matrix.python == '3.12'
+        run: |
+          source "$RUNNER_TEMP/client/bin/activate"
+          python -m pip install "dlt[duckdb]==1.34.0" "duckdb==2.0.1"
+          cd "$RUNNER_TEMP"
+          python -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_gfs_revisions.py -v

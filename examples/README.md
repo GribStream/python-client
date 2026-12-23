@@ -1,6 +1,6 @@
 # Weather data examples
 
-Install the client from the repository root with `python -m pip install .`. Run commands from that directory. Both wind replays, the energy examples, the payload builder and the public catalog example work without a token. Adding `--live` to a replay that supports it uses API credits. Other examples submit forecast requests using `GRIBSTREAM_API_TOKEN` (or the existing `GRIBSTREAM_API_KEY`) and consume credits.
+Install the client from the repository root with `python -m pip install .`. Run commands from that directory. Both wind replays, the energy examples, the DuckDB sample, the payload builder and the public catalog example work without a token. Adding `--live` to a replay that supports it uses API credits. Other examples submit forecast requests using `GRIBSTREAM_API_TOKEN` (or the existing `GRIBSTREAM_API_KEY`) and consume credits.
 
 ## Compare four forecasts for one hour
 
@@ -19,6 +19,55 @@ Change from first to last run: +2.13 m/s
 The [public sample](https://gribstream.com/ai/montevideo-wind.csv) contains NOAA GFS runs initialized on December 10, 2026 at a grid point near Montevideo (35° S, 56.25° W). The script computes speed from the two horizontal wind components with `math.hypot`. It rejects duplicate or missing runs for the target. These are 10 m forecasts. Estimating power requires hub-height winds and a turbine power curve.
 
 Run `python examples/wind_revisions.py --live` to fetch archived runs at leads from 6 to 24 hours. To adapt the example, change the point, run times and target together and make sure the lead window includes the target for every run. The [AI guide](https://gribstream.com/ai#revisions) shows the companion chart.
+
+## Keep forecast revisions in DuckDB
+
+At 5 p.m. MST on December 21, 2022, would Denver be below freezing? Three successive NOAA GFS runs gave three different temperatures for that hour. A table keyed only by location and forecast hour would overwrite the earlier answers.
+
+[Run the pipeline](gfs_revisions.py) twice from the repository root. The optional packages below were tested on Python 3.12. The embedded NOAA data needs no API key.
+
+```bash
+python -m pip install "dlt[duckdb]==1.34.0" "duckdb==2.0.1"
+python examples/gfs_revisions.py
+python examples/gfs_revisions.py
+```
+
+Both runs print the same result.
+
+```text
+noaa | 12 GFS runs at (39.75, -105.0) for 2022-12-22T00:00:00Z
+2022-12-20T18:00:00Z  +0.40 to -3.43 °C
+2022-12-21T00:00:00Z  -3.43 to +5.50 °C
+```
+
+The first timestamp on each crossing line identifies the **new model run**. At 18 UTC on December 20, the forecast dropped below 0°C. Six hours later it rose by 8.92°C. Both forecasts were for midnight UTC on December 22. The [source notebook](../notebooks/gfs-denver-revisions.ipynb) extracts the 2 m temperatures from NOAA GRIB2 files. Checking the actual temperature would require observations.
+
+dlt writes `gfs_revisions.duckdb` and keeps pipeline state in `.gfs_revisions/` in the working directory. The merge key includes source, model, coordinates, variable, run time and valid time. A second load updates the same 12 rows. To see the largest change, open the database in DuckDB and run this query.
+
+```sql
+SET TimeZone = 'UTC';
+WITH changes AS (
+    SELECT run_utc, lead_hours, temp_c,
+           temp_c - lag(temp_c) OVER (ORDER BY run_utc) AS delta_c
+    FROM weather.revisions
+    WHERE source = 'noaa' AND model = 'gfs' AND variable = 't2m'
+      AND lat = 39.75 AND lon = -105
+      AND valid_utc = TIMESTAMPTZ '2022-12-22 00:00:00+00'
+)
+SELECT run_utc, lead_hours, round(temp_c, 2) AS forecast_c, round(delta_c, 2) AS change_c
+FROM changes ORDER BY abs(delta_c) DESC NULLS LAST LIMIT 1;
+```
+
+### Query the archive for another location or hour
+
+Install the client with `python -m pip install .` and set [GRIBSTREAM_API_TOKEN](https://gribstream.com/quickstart) in your environment. **Each command below uses credits for up to 12 requests**, including on repeat runs. The first checks Denver against the NOAA sample within 0.01°C. The second stores a separate series near Boston and skips the Denver comparison.
+
+```bash
+python examples/gfs_revisions.py --live
+python examples/gfs_revisions.py --live --lat 42.25 --lon -71 --valid 2022-12-22T17:00:00Z
+```
+
+Choose an archived UTC hour with all 12 preceding GFS cycles available. The Boston example uses the runs from December 19 at 18 UTC through December 22 at 12 UTC. The leads shrink from 71 to 5 hours to keep the target fixed at 17 UTC. Each request selects one initialization and one lead. If a run is missing or the returned times or location differ, the script stops before writing the batch. For a decision backtest, also account for when each run became available.
 
 ## Backtest a day-ahead decision
 
