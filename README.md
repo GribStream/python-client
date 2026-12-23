@@ -14,6 +14,12 @@ Open a notebook and choose **Runtime → Run all**. The three examples below inc
 | [Solar generation](https://github.com/GribStream/python-client/tree/main/examples#solar-generation-in-denver) — when does a 4 kW inverter clip the output of a 6 kW array? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/denver-solar-clipping.ipynb) | `python examples/energy.py solar` |
 | [Offshore wind power](https://github.com/GribStream/python-client/tree/main/examples#wind-power-in-the-north-sea) — how much does averaging the wind before applying a turbine curve change the estimate? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/north-sea-wind-power.ipynb) | `python examples/energy.py wind` |
 
+### Wind power forecasts with windpowerlib
+
+[How often should you sample a wind forecast?](notebooks/germany-wind.ipynb) · [Open in Colab](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/germany-wind.ipynb)
+
+Compare hourly GFS wind with four samples a day for a 2.5 MW turbine. Try a second forecast run, switch between three German sites and compare AIFS, IFS and GFS at matching hours. The notebook includes both November 2026 snapshots. Only the optional archive check uses API credits.
+
 ### Solar power forecasts with pvlib
 
 [AI vs. traditional weather models at ten German stations](notebooks/germany-solar.ipynb) · [Open in Colab](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/germany-solar.ipynb)
