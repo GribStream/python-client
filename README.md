@@ -14,6 +14,12 @@ Open a notebook and choose **Runtime → Run all**. The three examples below inc
 | [Solar generation](https://github.com/GribStream/python-client/tree/main/examples#solar-generation-in-denver) — when does a 4 kW inverter clip the output of a 6 kW array? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/denver-solar-clipping.ipynb) | `python examples/energy.py solar` |
 | [Offshore wind power](https://github.com/GribStream/python-client/tree/main/examples#wind-power-in-the-north-sea) — how much does averaging the wind before applying a turbine curve change the estimate? | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/north-sea-wind-power.ipynb) | `python examples/energy.py wind` |
 
+### Solar power forecasts with pvlib
+
+[Compare two ICON-EU forecasts for Freiburg](notebooks/icon-eu-solar.ipynb) · [Open in Colab](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/icon-eu-solar.ipynb)
+
+Estimate hourly AC power for a 100 kW solar array. Convert DWD’s running radiation averages to hourly inputs for pvlib, then change the panel tilt and rerun the model. The sample is included. Only the optional API refresh uses credits.
+
 ### Read GFS directly from Amazon S3
 
 [Compare 12 forecasts for the same hour near Denver](notebooks/gfs-denver-revisions.ipynb) · [Open in Colab](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/gfs-denver-revisions.ipynb)
