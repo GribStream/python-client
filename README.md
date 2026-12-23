@@ -26,6 +26,10 @@ Estimate hourly AC power for a 100 kW solar array. Convert DWD’s running radia
 
 Use NOAA’s GRIB2 indexes to read 11 MB from 6.39 GB of files and map the biggest change in the forecast near Denver. The notebook reads public data from AWS without credentials. An optional final cell checks the same points against the GribStream archive.
 
+### Keep forecast revisions in DuckDB
+
+Three consecutive GFS runs put the same Denver hour at **+0.40°C, −3.43°C and +5.50°C**. [Load the 12 runs with dlt and query both freezing crossings in DuckDB](https://github.com/GribStream/python-client/tree/main/examples#keep-forecast-revisions-in-duckdb). The sample runs offline. To repeat the analysis for another location and hour, use the optional GribStream archive query.
+
 ## Install
 
 Install the [Python client from PyPI](https://pypi.org/project/gribstream/) with `python -m pip install gribstream`. To run the local scripts in the table above, install from the [source repository](https://github.com/GribStream/python-client).
