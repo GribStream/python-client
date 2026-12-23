@@ -16,6 +16,10 @@ Open a notebook and choose **Runtime → Run all**. The three examples below inc
 
 ### Solar power forecasts with pvlib
 
+[AI vs. traditional weather models at ten German stations](notebooks/germany-solar.ipynb) · [Open in Colab](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/germany-solar.ipynb)
+
+Compare ECMWF AIFS with six physics-based forecast products using November 2026 sunlight measurements. Change the station, forecast run or panel angle to see how the results change. The notebook includes the data and source licenses. Only the optional live queries require a GribStream token.
+
 [Compare two ICON-EU forecasts for Freiburg](notebooks/icon-eu-solar.ipynb) · [Open in Colab](https://colab.research.google.com/github/GribStream/python-client/blob/main/notebooks/icon-eu-solar.ipynb)
 
 Estimate hourly AC power for a 100 kW solar array. Convert DWD’s running radiation averages to hourly inputs for pvlib, then change the panel tilt and rerun the model. The sample is included. Only the optional API refresh uses credits.
