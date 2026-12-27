@@ -13,11 +13,17 @@ import io
 import json
 import os
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from importlib.metadata import PackageNotFoundError, version
 from typing import Any, Optional
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+
+try:
+    CLIENT_VERSION = version("gribstream")
+except PackageNotFoundError:  # Running directly from a source checkout.
+    CLIENT_VERSION = "unknown"
 
 DEFAULT_BASE_URL = "https://gribstream.com"
 API_KEY_ENV = "GRIBSTREAM_API_KEY"
@@ -492,6 +498,9 @@ class GribStreamClient:
             raise ValueError(f"Set {API_TOKEN_ENV} or {API_KEY_ENV}, or pass api_key=... to the client.")
 
         headers: JsonObject = {}
+        # Keep caller-supplied identifiers and avoid changing a shared session.
+        if self.session.headers.get("User-Agent") == requests.utils.default_user_agent():
+            headers["User-Agent"] = f"gribstream-python/{CLIENT_VERSION}"
         if accept:
             headers["Accept"] = accept
         if require_auth and self.api_key:

@@ -9,8 +9,11 @@ import os
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from importlib.metadata import PackageNotFoundError, version
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
+
+import requests
 
 from gribstream import CSV, JSON, NDJSON, GribStreamApiError, GribStreamClient
 from gribstream.cli import main
@@ -62,6 +65,10 @@ class Handler(BaseHTTPRequestHandler):
 class ClientTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        try:
+            cls.version = version("gribstream")
+        except PackageNotFoundError:
+            cls.version = "unknown"
         cls.http = HTTPServer(("127.0.0.1", 0), Handler)
         cls.addClassCleanup(cls.http.server_close)
         thread = threading.Thread(target=cls.http.serve_forever, daemon=True)
@@ -76,6 +83,18 @@ class ClientTests(unittest.TestCase):
         self.point = dict(coordinates=[self.client.coordinate(29.76, -95.37)],
                           variables=[self.client.variable("TMP", "2 m above ground", alias="temp_k")])
         self.t = "2026-04-04T00:00:00Z"
+
+    def test_shared_session_user_agent(self):
+        with requests.Session() as session:
+            session.trust_env = False
+            original = session.headers["User-Agent"]
+            client = GribStreamClient(base_url=self.client.base_url, session=session)
+            client.list_datasets()
+            self.assertEqual(self.http.last[1]["User-Agent"], f"gribstream-python/{self.version}")
+            self.assertEqual(session.headers["User-Agent"], original)
+            session.headers["User-Agent"] = "my-app/1"
+            client.list_datasets()
+            self.assertEqual(self.http.last[1]["User-Agent"], "my-app/1")
 
     def test_catalog_filters_without_bearer(self):
         result = self.client.list_datasets(
@@ -104,6 +123,7 @@ class ClientTests(unittest.TestCase):
                                       include_metadata=["native_coordinate"], **self.point)
         path, headers, body = self.http.last
         self.assertEqual(path, "/api/v2/gfs/timeseries")
+        self.assertEqual(headers["User-Agent"], f"gribstream-python/{self.version}")
         self.assertEqual(headers["Authorization"], "Bearer fixture")
         self.assertEqual(body, dict(self.point, timesList=[self.t], asOf="2026-04-03T12:00:00Z",
                                     includeMetadata=["native_coordinate"]))
@@ -179,6 +199,7 @@ class ClientTests(unittest.TestCase):
     def test_cli_models(self):
         self.assertEqual(self.cli("models", "--code", "gfs"), [{"code": "gfs"}])
         path, headers, _ = self.http.last
+        self.assertEqual(headers["User-Agent"], f"gribstream-cli/{self.version}")
         self.assertEqual(path, "/api/v2/catalog/datasets?code=gfs")
         self.assertNotIn("Authorization", headers)
 

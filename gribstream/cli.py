@@ -11,7 +11,7 @@ from collections.abc import Sequence
 
 import requests
 
-from .client import API_KEY_ENV, API_TOKEN_ENV, JSON, GribStreamApiError, GribStreamClient
+from .client import CLIENT_VERSION, API_KEY_ENV, API_TOKEN_ENV, JSON, GribStreamApiError, GribStreamClient
 
 
 def _code(value: str) -> str:
@@ -75,6 +75,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         with GribStreamClient(retries=0) as client:
+            client.session.headers["User-Agent"] = f"gribstream-cli/{CLIENT_VERSION}"
             if args.command == "models":
                 result = client.list_datasets(code=args.code, provider=args.provider)
             elif args.command == "quota":
