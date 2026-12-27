@@ -78,6 +78,11 @@ Forecasts use [credits](https://gribstream.com/#pricing). The default window cov
 
 Commands print JSON to standard output. Errors go to standard error with a nonzero exit code. Use `gribstream models` to list all datasets or `gribstream forecast --help` for options.
 
+From 0.2.1, API requests identify the client and installed version in the HTTP
+`User-Agent` header, for example `gribstream-python/0.2.1` or `gribstream-cli/0.2.1`.
+GribStream uses this to measure adoption. The Python client respects a custom
+`User-Agent` on a supplied `requests.Session`. There are no extra requests.
+
 ## Find a model without a token
 
 Which NOAA datasets cover Houston and have a near-surface temperature field? Search the public catalog before constructing selectors by hand.
